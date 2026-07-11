@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Account {
+  id       String @id @default(cuid())
+  name     String
+  type     String
+  balance  Float  @default(0)
+  currency String @default("USD")
+
+  transactions         Transaction[]
+  recurringTransactions RecurringTransaction[]
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  accountId   String
+  amount      Float
+  type        String
+  category    String
+  description String
+  date        DateTime @default(now())
+  isRecurring Boolean  @default(false)
+  attachment  String?
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  splits  SplitEntry[]
+}
+
+model SplitEntry {
+  id            String      @id @default(cuid())
+  transactionId String
+  category      String
+  amount        Float
+  description   String?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+}
+
+model Budget {
+  id               String  @id @default(cuid())
+  category         String
+  amount           Float
+  spent            Float   @default(0)
+  month            Int
+  year             Int
+  rollover         Boolean @default(false)
+  rolloverAccountId String?
+}
+
+model Envelope {
+  id        String   @id @default(cuid())
+  name      String
+  category  String
+  allocated Float    @default(0)
+  spent     Float    @default(0)
+  month     Int
+  year      Int
+  rollover  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Goal {
+  id            String   @id @default(cuid())
+  name          String
+  targetAmount  Float
+  currentAmount Float    @default(0)
+  deadline      DateTime?
+  createdAt     DateTime @default(now())
+}
+
+model Category {
+  id    String @id @default(cuid())
+  name  String @unique
+  color String @default("#3b82f6")
+}
+
+model CategorizationRule {
+  id               String   @id @default(cuid())
+  priority         Int      @default(0)
+  conditionField   String
+  conditionOperator String
+  conditionValue   String
+  category         String
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+}
+
+model RecurringTransaction {
+  id          String   @id @default(cuid())
+  accountId   String
+  amount      Float
+  type        String
+  category    String
+  description String
+  frequency   String
+  nextDate    DateTime
+  endDate     DateTime?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
